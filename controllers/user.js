@@ -6,15 +6,14 @@ module.exports.signUp = (req, res) => {
 };
 
 //register user
-module.exports.registerUser = async (req, res) => {
+module.exports.registerUser = async (req, res, next) => {
     try {
         let { username, email, password } = req.body;
         const newUser = new User({ email, username });
         const registerUser = await User.register(newUser, password);
-        console.log(registerUser);
         req.login(registerUser, (err) => {
             if (err) {
-                next(err);
+                return next(err);
             }
             req.flash("success", "Welcome to UrbanStay!");
             res.redirect("/listings");
@@ -39,7 +38,7 @@ module.exports.loginUser = async (req, res) => {
 };
 
 //logout
-module.exports.logout = (req, res) => {
+module.exports.logout = (req, res, next) => {
     req.logOut((err) => {
         if (err) {
             return next(err);

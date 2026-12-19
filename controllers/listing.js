@@ -20,15 +20,17 @@ module.exports.showListing = async (req, res) => {
         req.flash("error", "Listing you requested for does not exist.");
         return res.redirect("/listings");
     }
-    console.log(listing);
     res.render("listings/show.ejs", { listing });
 };
 
 //create new listing
 module.exports.createListing = async (req, res, next) => {
+    if (!req.file) {
+        req.flash("error", "Please upload an image for the listing.");
+        return res.redirect("/listings/new");
+    }
     let url = req.file.path;
     let filename = req.file.filename;
-    console.log(url, "..", filename);
     const newListing = new Listing(req.body.listing);
     newListing.image = { url, filename };
     newListing.owner = req.user._id;

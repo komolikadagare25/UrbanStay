@@ -1,130 +1,105 @@
-if(process.env.NODE_ENV != "production"){
-    require('dotenv').config()
+if (process.env.NODE_ENV !== "production") {
+    require("dotenv").config();
 }
 const express = require("express");
-const app = express();
 const mongoose = require("mongoose");
 const path = require("path");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
-const expressError = require("./utils/expressError");
 const session = require("express-session");
-const { MongoStore }= require("connect-mongo");
+const { MongoStore } = require("connect-mongo");
 const flash = require("connect-flash");
 const passport = require("passport");
 const LocalStrategy = require("passport-local").Strategy;
+
+const expressError = require("./utils/expressError");
 const User = require("./models/user.js");
-
-const dburl = process.env.ATLASDB_URL;
-
-
 const listingRouter = require("./routes/listings.js");
 const reviewRouter = require("./routes/reviews.js");
 const userRouter = require("./routes/user.js");
 
+const isProd = process.env.NODE_ENV === "production";
+const PORT = process.env.PORT || 8080;
+const dburl = process.env.ATLASDB_URL;
 
-main().then(() => {
-    console.log("Database Connected");
-}).catch((err) => {
-    console.log(err);
-});
-async function main() {
-    await mongoose.connect(dburl);
-};
+for (const key of ["ATLASDB_URL", "SECRET"]) {
+    if (!process.env[key]) {
+        console.error(`Missing required environment variable: ${key}`);
+        process.exit(1);
+    }
+}
 
+const app = express();
+// Hosting platforms (Render, Railway, Heroku...) terminate HTTPS in front of the app.
+if (isProd) app.set("trust proxy", 1);
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.engine("ejs", ejsMate);
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"));
-app.engine('ejs', ejsMate);
-app.use(express.static(path.join(__dirname, "/public")));
+app.use(express.static(path.join(__dirname, "public")));
 
-console.log(MongoStore);
+// Health check for the hosting platform (no DB / session needed).
+app.get("/healthz", (req, res) => res.status(200).send("ok"));
 
 const store = MongoStore.create({
     mongoUrl: dburl,
-    crypto : {
-        secret : process.env.SECRET
-    },
-    touchAfter : 24 * 3600,
+    crypto: { secret: process.env.SECRET },
+    touchAfter: 24 * 3600,
 });
-
-store.on("error", (error)=>{
+store.on("error", (error) => {
     console.log("Error on mongo session store", error);
 });
-const sessionOptions = { 
+
+app.use(session({
     store,
-    secret: process.env.SECRET, 
-    resave: false, 
-    saveUninitialized: true,
-    cookie : {
-        expires : Date.now() + 7 * 24 * 60 * 60 * 1000, //1 week
-        maxAge : 7 * 24 * 60 * 60 * 1000,
-        httpOnly : true
-    } };
-
-
-
-
-// app.get("/", (req, res) => {
-//     res.send("Hi, i am root");
-// });
-
-
-//flash and session
-app.use(session(sessionOptions));
+    secret: process.env.SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 1 week
+        httpOnly: true,
+        secure: isProd,
+        sameSite: "lax",
+    },
+}));
 app.use(flash());
 
-
-//passport
 app.use(passport.initialize());
 app.use(passport.session());
 passport.use(new LocalStrategy(User.authenticate()));
-
-// use static serialize and deserialize of model for passport session support
 passport.serializeUser(User.serializeUser());
 passport.deserializeUser(User.deserializeUser());
 
-
-
-app.use((req, res, next) =>{
+app.use((req, res, next) => {
     res.locals.success = req.flash("success");
     res.locals.error = req.flash("error");
     res.locals.currUser = req.user;
-    
     next();
 });
 
-//register demo user route
-// app.get("/demouser", async(req, res) =>{
-//     let fakeUser = new User({
-//         email : "komal@gmail.com",
-//         username : "komal"
-//     });
-//     const registerUser = await User.register(fakeUser, "abcdef");
-//     console.log(registerUser);
-//     res.send(registerUser);
-// });
-
-
+app.get("/", (req, res) => res.redirect("/listings"));
 app.use("/listings", listingRouter);
 app.use("/listings/:id/reviews", reviewRouter);
 app.use("/", userRouter);
 
-
-app.use((req, res, next)=>{
+app.use((req, res, next) => {
     next(new expressError(404, "Page not found"));
 });
 
 app.use((err, req, res, next) => {
     console.log(err);
-    console.log(err.stack);
-    let {statusCode= 500, message="something went wrong!"} = err;
-    res.status(statusCode).render("error.ejs", {message});
-    // res.status(statusCode).send(message);
+    const { statusCode = 500, message = "something went wrong!" } = err;
+    res.status(statusCode).render("error.ejs", { message });
 });
 
-app.listen(8080, () => {
-    console.log("Server is running on port 8080");
-});
+mongoose.connect(dburl)
+    .then(() => {
+        console.log("Database Connected");
+        app.listen(PORT, () => console.log(`Server is running on port ${PORT}`));
+    })
+    .catch((err) => {
+        console.error("Database connection failed:", err);
+        process.exit(1);
+    });

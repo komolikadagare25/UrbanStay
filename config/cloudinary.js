@@ -11,8 +11,8 @@ cloudinary.config({
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
-    folder: 'urbanStay_DEV',
-    allowedFormats: ["png", "jpeg", "jpg"],
+    folder: process.env.CLOUDINARY_FOLDER || 'urbanStay',
+    allowed_formats: ["png", "jpeg", "jpg"],
   }
 });
 

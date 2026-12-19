@@ -1,22 +1,23 @@
 {
-  "engines":{
-    "node" : "22.21.0"
-  },
   "name": "urbanstay",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "UrbanStay - an Airbnb-style listings app (Express, MongoDB, EJS, Cloudinary)",
+  "main": "app.js",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node app.js",
+    "dev": "node --watch app.js",
+    "seed": "node scripts/seed.js"
   },
   "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
     "cloudinary": "^1.41.3",
     "connect-flash": "^0.1.1",
     "connect-mongo": "^6.0.0",
-    "cookie-parser": "^1.4.7",
     "dotenv": "^17.4.2",
     "ejs": "^6.0.1",
     "ejs-mate": "^4.0.0",
