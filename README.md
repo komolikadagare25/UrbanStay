@@ -38,3 +38,5 @@ npm run dev              # http://localhost:8080
 6. Your link will be `https://urbanstay.onrender.com` (or similar). Free instances sleep after inactivity, so the first load can take ~30s.
 
 Works the same on Railway / Heroku: build `npm ci`, start `npm start`, same env vars.
+
+Deployed link : https://urbanstay-d6rx.onrender.com
